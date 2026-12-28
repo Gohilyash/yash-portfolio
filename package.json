@@ -1,0 +1,19 @@
+{
+  "name": "yash-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "set-password": "node scripts/set-password.js",
+    "backup": "node scripts/backup.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.2.0",
+    "express": "^5.1.0",
+    "gsap": "3.13.0"
+  }
+}

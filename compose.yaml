@@ -1,0 +1,32 @@
+name: portfolio
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    volumes: ["data:/data"]
+    # Reachable only from the VM itself, for example through an SSH tunnel
+    ports: ["127.0.0.1:8080:8080"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: &logs
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  # Public entrance. Gets and renews the HTTPS certificate by itself.
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    logging: *logs
+
+volumes:
+  data:
+  caddy:
