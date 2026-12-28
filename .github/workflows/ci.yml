@@ -1,8 +1,9 @@
-name: CI
+name: Test, scan and deploy
 on:
   push: { branches: [main] }
   pull_request:
 permissions: { contents: read }
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,4 +13,33 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: docker build -t portfolio:${{ github.sha }} .
+      - name: Build the image
+        run: docker build -t portfolio:ci . && docker save portfolio:ci -o image.tar
+      - name: Scan the image with Trivy
+        run: |
+          docker run --rm -v "$PWD/image.tar:/image.tar:ro" ghcr.io/aquasecurity/trivy:0.69.3 \
+            image --input /image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1
+
+  # Runs only after you add the secrets and the DEPLOY_PATH variable. See README.md.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && vars.DEPLOY_PATH != ''
+    runs-on: ubuntu-latest
+    concurrency: production
+    env:
+      VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+        env:
+          KEY: ${{ secrets.VM_SSH_KEY }}
+          HOST_KEY: ${{ secrets.VM_HOST_KEY }}
+      - name: Copy the code and restart what changed
+        run: |
+          git archive HEAD | ssh "$VM" "tar -x -C '$DEPLOY_PATH'"
+          ssh "$VM" "cd '$DEPLOY_PATH' && sudo docker compose up -d --build && sudo docker compose restart nginx prometheus && curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8080/healthz"

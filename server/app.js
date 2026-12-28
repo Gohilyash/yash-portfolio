@@ -3,6 +3,7 @@ import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean } from '../shared/schema.js';
+import { countRequests } from './metrics.js';
 import { renderSite } from './render.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,8 +25,9 @@ export function createApp(store, dataDir) {
   const resume = resolve(dataDir, 'resume.pdf');
   const logins = limiter(5, 15), notes = limiter(5, 60);
   app.disable('x-powered-by');
-  app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']); // Caddy on the private Docker network
+  app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']); // Nginx on the private Docker network
 
+  app.use(countRequests);
   app.use((req, res, next) => {
     res.set({
       'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",

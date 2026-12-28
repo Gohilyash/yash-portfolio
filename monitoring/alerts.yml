@@ -1,0 +1,26 @@
+groups:
+  - name: portfolio
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="site"} == 0
+        for: 2m
+        annotations: { summary: "The site has not answered for 2 minutes. Check: sudo docker compose ps" }
+      - alert: ServerErrors
+        expr: sum(increase(http_requests_total{status=~"5.."}[5m])) > 5
+        annotations: { summary: "The app returned more than 5 errors in 5 minutes. Check: sudo docker compose logs app" }
+      - alert: CertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry{job="site"} - time() < 14 * 86400
+        for: 1h
+        annotations: { summary: "The HTTPS certificate ends in under 14 days. Check: sudo docker compose logs certbot" }
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 10m
+        annotations: { summary: "Under 15% of the disk is free. Try: sudo docker system prune" }
+      - alert: MemoryAlmostFull
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 10m
+        annotations: { summary: "Under 10% of memory is available. Consider a larger VM." }
+      - alert: TargetMissing
+        expr: up == 0
+        for: 5m
+        annotations: { summary: "Prometheus cannot reach {{ $labels.job }}." }

@@ -5,3 +5,6 @@ backups
 .github
 .env
 test
+nginx
+monitoring
+deploy
