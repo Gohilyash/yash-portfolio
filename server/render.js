@@ -41,7 +41,7 @@ const SECTIONS = {
 };
 
 const NODES = [1, 2, 3, 4];
-const rack = `<div class="stage"><p class="say" id="say" aria-live="polite">Pull a server out of the rack. The twelve coloured pods will find a new home.</p>
+const rack = `<div class="stage"><p class="say" id="say" aria-live="polite">Go on, pull a server out of the rack. The twelve coloured pods will find a new home.</p>
 <div class="rack" id="rack"><div class="u sw">${'<i></i>'.repeat(9)}<b>Switch</b></div><div class="u gap"></div>
 ${each(NODES, n => `<button class="u srv" aria-pressed="false" data-n="${n}"><span><span class="led"></span>node-${n}</span><span class="slots"></span><span class="act">Pull out</span></button>`)}
 <div class="u disk">${'<i></i>'.repeat(6)}<b>Storage</b></div><div class="u sw ups"><s></s><b>Battery backup</b></div><svg class="cab" id="cab" aria-hidden="true"></svg></div></div>`;
