@@ -20,18 +20,36 @@ pipeline {
         sh 'docker run --rm --volumes-from jenkins -u 1000:1000 -e HOME=/tmp -w "$WORKSPACE" node:24-slim sh -c "npm ci && npm test"'
       }
     }
+
     stage('Build') {
       when { expression { !params.ROLLBACK_TO } }
-      steps { sh 'docker compose build app' }
+      steps {
+        sh 'docker compose build app'
+      }
     }
+
     stage('Scan') {
       when { expression { !params.ROLLBACK_TO } }
       steps {
         sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache ghcr.io/aquasecurity/trivy:0.69.3 image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "portfolio-app:$TAG"'
       }
     }
+
     stage('Deploy') {
-      steps { sh 'docker compose up -d --wait --no-build app' }
+      steps {
+        sh '''
+          docker inspect -f '{{.Config.Image}}' portfolio-app-1 | cut -d: -f2 > .previous
+          docker compose up -d --wait --wait-timeout 120 --no-build app
+        '''
+      }
+      post {
+        failure {
+          sh '''
+            echo "Deploy failed. Going back to version $(cat .previous)"
+            TAG=$(cat .previous) docker compose up -d --wait --wait-timeout 120 --no-build app
+          '''
+        }
+      }
     }
   }
 }
