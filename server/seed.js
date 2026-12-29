@@ -11,7 +11,7 @@ export const SEED = {
     title: 'Yash, IT infrastructure engineer',
     description: 'Projects, skills and DevOps lab builds by Yash, an IT infrastructure engineer in India.'
   },
-  projects: { nav: 'Projects', heading: 'Projects I have worked on', intro: '', items: ['AJX', 'MSRDC', 'NDLS'].map(project) },
+  projects: { nav: 'Projects', heading: 'Projects I have worked on', intro: '', items: ['AJL', 'MSRDC', 'NDLS'].map(project) },
   infra: {
     nav: 'Infra', heading: 'I keep the systems people work on running',
     intro: 'Infrastructure comes first. DevOps is the same job with the manual steps written down as code.',
